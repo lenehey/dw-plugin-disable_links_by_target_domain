@@ -1,7 +1,7 @@
 # Real HTTP tests. Supply only a disposable DokuWiki checkout.
 # Usage: python _test/integration.py /path/to/dokuwiki [--wrap /path/to/wrap]
 # Modifies local config, pages, template and plugin copies.
-import argparse, hashlib, html.parser, pathlib, shutil, socket, subprocess, time, urllib.parse, urllib.request, urllib.error
+import os, argparse, hashlib, html.parser, pathlib, shutil, socket, subprocess, time, urllib.parse, urllib.request, urllib.error
 
 PLUGIN = 'disable_links_by_target_domain'
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -12,6 +12,8 @@ parser.add_argument('--include', type=pathlib.Path)
 args=parser.parse_args()
 dw=args.dokuwiki.resolve()
 assert (dw/'doku.php').is_file(), 'Expected disposable DokuWiki checkout'
+if os.getenv('DLBTD_TEST_FALLBACK'):
+    (dw/'inc/preload.php').write_text("<?php define('DLBTD_TEST_FALLBACK', true);\n",encoding='utf-8')
 assert dw != ROOT and dw not in ROOT.parents and ROOT not in dw.parents, 'Use a separate disposable checkout'
 destination=dw/'lib/plugins'/PLUGIN
 destination.mkdir(parents=True,exist_ok=True)

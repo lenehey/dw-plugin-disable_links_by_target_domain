@@ -1,6 +1,7 @@
 <?php
 /** Standalone tests: no PHPUnit or DokuWiki installation needed. */
 define('DOKU_INC', __DIR__ . '/');
+if (getenv('DLBTD_TEST_FALLBACK')) define('DLBTD_TEST_FALLBACK', true);
 class DokuWiki_Plugin {
     public array $config;
     public function __construct(array $changes = []) {
@@ -85,6 +86,7 @@ foreach (['example.com','', 'example.com'] as $blocked) {
     check(str_contains($out,'href="https://example.com/a"') === ($blocked===''), 'cached transition '.$blocked);
 }
 check($cached === $source.$marker, 'cache bytes unmodified');
+check(str_contains(policy()->filter('<a href="https://&#x65;xample.com">&#x1F600; &amp; &#26085;</a>'), '😀 &amp; 日'), 'numeric host and Unicode entities preserved');
 $large = policy()->filter(str_repeat('<p><a href="https://example.com/a">Large page link</a></p>', 1000));
 check(substr_count($large, 'class="dlbtd-link ') === 1000, 'all thousand anchors replaced');
 check(!str_contains($large, 'href='), 'large page no blocked destinations');
@@ -94,4 +96,13 @@ check($a->output('<a href="https://exam', PHP_OUTPUT_HANDLER_START | PHP_OUTPUT_
 check(!str_contains($a->output('ple.com">text</a>',PHP_OUTPUT_HANDLER_FINAL),'href='), 'split anchor suppressed');
 $GLOBALS['policy']=false;
 check(str_contains($a->output($source,PHP_OUTPUT_HANDLER_FINAL),'response has been withheld'), 'helper failure fails closed');
+foreach ([1001 => 'DOM extension is missing', 1002 => 'iconv or mbstring'] as $code => $message) {
+    $GLOBALS['policy'] = new class($code) extends helper_plugin_disable_links_by_target_domain {
+        private int $failureCode;
+        public function __construct(int $code) { $this->failureCode = $code; }
+        public function filter(string $html): string { throw new RuntimeException('Internal details', $this->failureCode); }
+    };
+    $failure = $a->output($source, PHP_OUTPUT_HANDLER_FINAL);
+    check(str_contains($failure, $message) && !str_contains($failure, 'href=') && !str_contains($failure, 'Internal details'), 'safe dependency diagnostic ' . $code);
+}
 echo "PASS: $count unit assertions (IDN Unicode ".(function_exists('idn_to_ascii')?'enabled':'unavailable; fallback verified').")\n";

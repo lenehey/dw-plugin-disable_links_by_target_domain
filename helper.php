@@ -2,6 +2,7 @@
 /** Shared domain policy and HTML5 response transformation. GPL-2.0-or-later. */
 if (!defined('DOKU_INC')) die();
 require_once __DIR__ . '/inc/Identity.php';
+require_once __DIR__ . '/vendor/html5-autoload.php';
 
 class helper_plugin_disable_links_by_target_domain extends DokuWiki_Plugin
 {
@@ -75,7 +76,7 @@ class helper_plugin_disable_links_by_target_domain extends DokuWiki_Plugin
         return false;
     }
 
-    private function notice(\Dom\HTMLDocument $doc): ?\Dom\Element
+    private function notice($doc)
     {
         if (!$this->active() || !$this->getConf('notice_enabled')) return null;
         $span = $doc->createElement('span');
@@ -95,10 +96,20 @@ class helper_plugin_disable_links_by_target_domain extends DokuWiki_Plugin
     public function filter(string $html): string
     {
         if ($html === '' || (!$this->active() && !str_contains($html, self::MARKER))) return $html;
-        if (!class_exists('Dom\\HTMLDocument')) throw new RuntimeException('PHP 8.4+ with ext-dom is required');
+        if (!class_exists('DOMDocument')) throw new RuntimeException('The PHP DOM extension is required', 1001);
         $full = (bool)preg_match('/<!doctype\s|<html[\s>]/i', $html);
         $input = $full ? $html : '<!DOCTYPE html><html><head></head><body>' . $html . '</body></html>';
-        $doc = \Dom\HTMLDocument::createFromString($input, LIBXML_NOERROR, 'UTF-8');
+        $native = class_exists('Dom\\HTMLDocument') && !defined('DLBTD_TEST_FALLBACK');
+        $parser = null;
+        if ($native) {
+            $doc = \Dom\HTMLDocument::createFromString($input, LIBXML_NOERROR, 'UTF-8');
+        } else {
+            if (!function_exists('iconv') && !function_exists('mb_convert_encoding')) {
+                throw new RuntimeException('The PHP iconv or mbstring extension is required on PHP 8.3', 1002);
+            }
+            $parser = new \DlbtdVendor\Masterminds\HTML5(['disable_html_ns' => true]);
+            $doc = $parser->loadHTML($input, ['encoding' => 'UTF-8']);
+        }
         $changed = false;
         // Snapshot live collections before replacing nodes.
         foreach (iterator_to_array($doc->getElementsByTagName('a')) as $anchor) {
@@ -120,7 +131,7 @@ class helper_plugin_disable_links_by_target_domain extends DokuWiki_Plugin
             }
             $changed = true;
         }
-        $xpath = new \Dom\XPath($doc);
+        $xpath = $native ? new \Dom\XPath($doc) : new \DOMXPath($doc);
         foreach ($xpath->query('//comment()') as $comment) {
             if ($comment->data !== self::MARKER) continue;
             $notice = $this->notice($doc);
@@ -129,9 +140,11 @@ class helper_plugin_disable_links_by_target_domain extends DokuWiki_Plugin
             $changed = true;
         }
         if (!$changed) return $html;
-        if ($full) return $doc->saveHtml();
+        if ($full) return $native ? $doc->saveHtml() : $parser->saveHTML($doc);
         $result = '';
-        foreach ($doc->body->childNodes as $child) $result .= $doc->saveHtml($child);
+        $body = $doc->getElementsByTagName('body')->item(0);
+        if (!$body) throw new RuntimeException('The HTML response has no body', 1003);
+        foreach ($body->childNodes as $child) $result .= $native ? $doc->saveHtml($child) : $parser->saveHTML($child);
         return $result;
     }
 }

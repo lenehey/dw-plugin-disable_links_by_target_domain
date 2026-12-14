@@ -4,7 +4,7 @@ Temporarily or indefinitely disable rendered outbound hyperlinks to selected DNS
 
 ## Requirements and installation
 
-Requires PHP 8.4+ with **ext-dom** (the HTML5 `Dom\HTMLDocument` parser). `ext-intl` is optional for Unicode domain input; without it use ASCII punycode in configuration and URLs. The tested compatibility matrix is recorded in `TESTING.md`; other versions are not claimed as verified.
+Requires **PHP 8.3+ with ext-dom**. PHP 8.4+ uses the native HTML5 `Dom\HTMLDocument` parser. PHP 8.3 uses the bundled MIT-licensed Masterminds HTML5 2.9.0 parser and needs **iconv or mbstring**. The library is included in the installation archive; Composer is not required. `ext-intl` is optional for Unicode domain input; without it use ASCII punycode in configuration and URLs. The tested compatibility matrix is recorded in `TESTING.md`; other versions are not claimed as verified.
 
 In **Admin → Extension Manager → Manual Install**, enter:
 
@@ -68,9 +68,9 @@ For a complete example: configure `example.com`, leave `include_subdomains` on, 
 
 ## Architecture, caching and coverage
 
-The requested identifier contains underscores, which the core class loader normally treats as component separators. A tiny `vendor/autoload.php` bootstrap uses DokuWiki’s supported plugin autoloader discovery to load the three classes; `inc/Identity.php` supplies their exact identity for configuration, locale and metadata lookup. This is committed source, not a Composer dependency.
+The requested identifier contains underscores, which the core class loader normally treats as component separators. A tiny `vendor/autoload.php` bootstrap uses DokuWiki’s supported plugin autoloader discovery to load the three classes; `inc/Identity.php` supplies their exact identity for configuration, locale and metadata lookup. This is committed source; the private HTML5 fallback is bundled under `vendor/html5/`.
 
-The action plugin uses **DOKUWIKI_STARTED / AFTER** to install a whole-response output filter around the normal `doku.php` interface. It buffers flushes until the complete response is available, then parses HTML using PHP's HTML5 DOM parser and replaces matching anchors. This includes sidebars emitted outside `tpl_content()`. No regular-expression HTML replacement or client script is used. Pages with no matching anchors or placeholders are returned byte-for-byte; transformed pages are serialized as HTML5 (equivalent attribute/entity/void-element spelling may change).
+The action plugin uses **DOKUWIKI_STARTED / AFTER** to install a whole-response output filter around the normal `doku.php` interface. It buffers flushes until the complete response is available, then parses HTML using the native or bundled HTML5 parser and replaces matching anchors. This includes sidebars emitted outside `tpl_content()`. No regular-expression HTML replacement or client script is used. Pages with no matching anchors or placeholders are returned byte-for-byte; transformed pages are serialized as HTML5 (equivalent attribute/entity/void-element spelling may change).
 
 The syntax plugin stores only an invisible HTML comment in cached XHTML. The current notice policy is applied to that comment at response time, including when filtering is disabled. **Rendered page caches always retain original links and a policy-independent placeholder.** Consequently adding/removing domains, changing notice text/style, and disabling filtering take effect after cache retrieval without a global purge. Normal DokuWiki source/config dependency tracking handles instruction changes. Disabling or uninstalling this plugin leaves original hyperlinks and at most an invisible cached comment, not stale blocked links or notices.
 
@@ -82,9 +82,9 @@ Reverse proxies, CDNs, static-site snapshots, full-page cache plugins and browse
 
 This disables rendered hyperlinks; it does not remove all domain references. Original source, edit fields, raw downloads, visible URL text, image `src` URLs and other embedded resources can retain URLs. It does not stop redirects from unrelated domains, network connections, user copy/paste, scripts supplied by other extensions, or browser modifications. It is not a firewall, malware scanner or comprehensive gateway. Existing ACL/authentication and Configuration Manager permissions remain in force.
 
-The HTML5 parser avoids legacy DOM encoding problems and preserves Unicode and nested content. Trusted page/template scripts and styles remain present. Third-party code adding click handlers to nested content, flushing/removing our output buffer, modifying output after this filter, or serving its own endpoint is outside the guarantee. Entire responses are buffered in memory; test your largest pages and template on staging. No visitor activity is stored.
+The HTML5 parsers avoid legacy HTML4 parsing and encoding problems and preserves Unicode and nested content. Trusted page/template scripts and styles remain present. Third-party code adding click handlers to nested content, flushing/removing our output buffer, modifying output after this filter, or serving its own endpoint is outside the guarantee. Entire responses are buffered in memory; test your largest pages and template on staging. No visitor activity is stored.
 
-On an unexpected parser/helper exception the response is withheld, a generic error is returned (HTTP 500 if headers are still available), and the exception class is logged without the URL or page content. Missing ext-dom is treated as an error when filtering or placeholder resolution is required. Invalid domain entries are ignored as described above; they are not a successful block rule.
+On an unexpected parser/helper exception the response is withheld, a generic error is returned (HTTP 500 if headers are still available), and the exception class is logged without the URL or page content. Missing ext-dom (or iconv/mbstring on PHP 8.3) produces a specific dependency error when filtering or placeholder resolution is required. Invalid domain entries are ignored as described above; they are not a successful block rule.
 
 ## Development, release and removal
 
@@ -92,4 +92,4 @@ Run `php _test/unit.php` and follow `TESTING.md` for the real-DokuWiki integrati
 
 Remove the plugin in Extension Manager or delete `lib/plugins/disable_links_by_target_domain/`. Links restore because blocked output is never stored in DokuWiki's page caches. Remove notice markup from source if desired; after instruction caches are rebuilt without the syntax plugin, the now-unknown markup may be interpreted as ordinary media syntax. Purge external full-page caches when uninstalling.
 
-Licensed under GNU GPL version 2 or later. See `LICENSE`.
+Plugin code is licensed under GNU GPL version 2 or later. See `LICENSE`. The bundled Masterminds HTML5 library retains its MIT license at `vendor/html5/LICENSE.txt`.

@@ -1,11 +1,17 @@
 # Verification and compatibility
 
+## PHP 8.3 compatibility correction
+
+The original release candidate required PHP 8.4 and displayed only a generic error on the reported PHP 8.3.37 CGI/FastCGI installation. RC2 bundles Masterminds HTML5 2.9.0 under a private namespace for PHP 8.3; native HTML5 remains in use on PHP 8.4+. Both paths require DOM; the fallback also needs iconv or mbstring. No server Composer installation is needed.
+
+Local regression checks: **79 unit assertions** on each parser path, plus **46/48 HTTP assertions** using the fallback without/with WRAP and Include. Numeric hostname entities, Unicode numeric entities and safe missing-dependency messages are covered. CI now includes PHP **8.3, 8.4 and 8.5**; consult the latest pull-request checks for actual completion. Exact PHP 8.3.37 CGI/FastCGI on the affected server has not been tested directly.
+
 ## Executed locally
 
 Windows, PHP **8.5.11**, ext-dom, without ext-intl; Python **3.14**; DokuWiki **2026-07-14d “Mort”** (commit `d8f97ebcc93055567a9a9a4ecbb7c825a6230e64`).
 
 - PHP syntax checks for every PHP source, bootstrap and test: passed.
-- `php _test/unit.php`: **76 assertions passed**. Includes boundary matching, HTTP(S)/protocol-relative URLs, browser slash repairs, encoded hosts, user information, malformed URLs, IDN fallback/punycode, configuration normalization, HTML escaping, nested images/formatting, Unicode, full documents/fragments, all notice colors/weights, link styling switches, cache policy transitions, partial output flushes and fail-closed helper failure.
+- `php _test/unit.php`: **79 assertions passed**. Includes boundary matching, HTTP(S)/protocol-relative URLs, browser slash repairs, encoded hosts, user information, malformed URLs, IDN fallback/punycode, configuration normalization, HTML escaping, nested images/formatting, Unicode, full documents/fragments, all notice colors/weights, link styling switches, cache policy transitions, partial output flushes and fail-closed helper failure.
 - Real HTTP tests without WRAP: **46 assertions passed**, including anonymous readers, authenticated readers, administrators, and Configuration Manager authorization.
 - Real HTTP tests with WRAP and Include: **48 assertions passed**. WRAP commit `0fe74b4d407fca551e2bc1aefb19a5279d5cdd0d`; Include commit `0d9939dd70aa193f1c08b39218202d3c5104984e`.
 
@@ -25,7 +31,7 @@ Use a **fresh disposable checkout** for each matrix cell. The harness writes loc
 
 For WRAP and Include, clone the linked upstream repositories, check out the exact commits above, and pass `--wrap /tmp/wrap --include /tmp/include` to the integration command. All hyperlink targets are synthetic domains; the harness makes HTTP requests only to localhost.
 
-`.github/workflows/test.yml` runs syntax checks, unit tests and HTTP tests on PHP 8.4 and 8.5 with ext-dom and ext-intl, with and without WRAP. The initial [four-cell CI run](https://github.com/lenehey/dw-plugin-disable_links_by_target_domain/actions/runs/49355307631) passed on both PHP versions, including Unicode IDN conversion through ext-intl. See the pull request checks for the latest run. Unicode IDN conversion was verified in CI; locally the no-intl fallback was verified. Other DokuWiki/PHP versions have not been tested.
+`.github/workflows/test.yml` runs syntax checks, unit tests and HTTP tests on PHP 8.3, 8.4 and 8.5 with ext-dom and ext-intl, with and without WRAP. The initial [four-cell CI run](https://github.com/lenehey/dw-plugin-disable_links_by_target_domain/actions/runs/49355307631) passed on both PHP versions, including Unicode IDN conversion through ext-intl. See the pull request checks for the latest run. Unicode IDN conversion was verified in CI; locally the no-intl fallback was verified. Other DokuWiki/PHP versions have not been tested.
 
 ## Upstream investigation
 

@@ -39,9 +39,18 @@ class action_plugin_disable_links_by_target_domain extends DokuWiki_Action_Plugi
             return $helper->filter($html);
         } catch (\Throwable $error) {
             // Never fall back to the original HTML, which may contain blocked links.
-            error_log('disable_links_by_target_domain: HTML filtering failed: ' . get_class($error));
+            $reasons = [
+                1001 => 'The PHP DOM extension is missing. Enable it for the web server PHP runtime.',
+                1002 => 'PHP 8.3 requires the iconv or mbstring extension. Enable one for the web server PHP runtime.',
+                1003 => 'The HTML parser could not locate the response body.',
+            ];
+            $reason = $error instanceof \RuntimeException ? ($reasons[$error->getCode()] ?? '') : '';
+            error_log(sprintf('disable_links_by_target_domain: HTML filtering failed: %s in %s:%d; PHP %s; %s',
+                get_class($error), basename($error->getFile()), $error->getLine(), PHP_VERSION, $reason));
             if (!headers_sent()) http_response_code(500);
-            return '<p>External-link filtering failed. This response has been withheld. Please contact the site administrator.</p>';
+            return '<p>External-link filtering failed. This response has been withheld. ' .
+                ($reason !== '' ? htmlspecialchars($reason, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') :
+                'Please contact the site administrator and check the PHP error log.') . '</p>';
         }
     }
 }

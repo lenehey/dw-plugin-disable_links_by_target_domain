@@ -7,7 +7,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        php: ['8.4', '8.5']
+        php: ['8.3', '8.4', '8.5']
         wrap: [false, true]
     steps:
       - uses: actions/checkout@v4
@@ -20,6 +20,8 @@ jobs:
         run: find . -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: Unit tests
         run: php _test/unit.php
+      - name: Missing-extension diagnostics
+        run: php -n _test/requirements.php
       - name: Checkout tested DokuWiki release
         run: git clone --depth 1 --branch release-2026-07-14d https://github.com/dokuwiki/dokuwiki.git /tmp/dokuwiki
       - name: Checkout Include
