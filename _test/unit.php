@@ -85,6 +85,9 @@ foreach (['example.com','', 'example.com'] as $blocked) {
     check(str_contains($out,'href="https://example.com/a"') === ($blocked===''), 'cached transition '.$blocked);
 }
 check($cached === $source.$marker, 'cache bytes unmodified');
+$large = policy()->filter(str_repeat('<p><a href="https://example.com/a">Large page link</a></p>', 1000));
+check(substr_count($large, 'class="dlbtd-link ') === 1000, 'all thousand anchors replaced');
+check(!str_contains($large, 'href='), 'large page no blocked destinations');
 $GLOBALS['policy']=policy();
 $a=new action_plugin_disable_links_by_target_domain();
 check($a->output('<a href="https://exam', PHP_OUTPUT_HANDLER_START | PHP_OUTPUT_HANDLER_FLUSH)==='', 'partial flush withheld');

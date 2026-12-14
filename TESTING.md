@@ -5,9 +5,9 @@
 Windows, PHP **8.5.11**, ext-dom, without ext-intl; Python **3.14**; DokuWiki **2026-07-14d “Mort”** (commit `d8f97ebcc93055567a9a9a4ecbb7c825a6230e64`).
 
 - PHP syntax checks for every PHP source, bootstrap and test: passed.
-- `php _test/unit.php`: **74 assertions passed**. Includes boundary matching, HTTP(S)/protocol-relative URLs, browser slash repairs, encoded hosts, user information, malformed URLs, IDN fallback/punycode, configuration normalization, HTML escaping, nested images/formatting, Unicode, full documents/fragments, all notice colors/weights, link styling switches, cache policy transitions, partial output flushes and fail-closed helper failure.
-- Real HTTP tests without WRAP: **43 assertions passed**, including anonymous readers, authenticated readers, administrators, and Configuration Manager authorization.
-- Real HTTP tests with WRAP and Include: **45 assertions passed**. WRAP commit `0fe74b4d407fca551e2bc1aefb19a5279d5cdd0d`; Include commit `0d9939dd70aa193f1c08b39218202d3c5104984e`.
+- `php _test/unit.php`: **76 assertions passed**. Includes boundary matching, HTTP(S)/protocol-relative URLs, browser slash repairs, encoded hosts, user information, malformed URLs, IDN fallback/punycode, configuration normalization, HTML escaping, nested images/formatting, Unicode, full documents/fragments, all notice colors/weights, link styling switches, cache policy transitions, partial output flushes and fail-closed helper failure.
+- Real HTTP tests without WRAP: **46 assertions passed**, including anonymous readers, authenticated readers, administrators, and Configuration Manager authorization.
+- Real HTTP tests with WRAP and Include: **48 assertions passed**. WRAP commit `0fe74b4d407fca551e2bc1aefb19a5279d5cdd0d`; Include commit `0d9939dd70aa193f1c08b39218202d3c5104984e`.
 
 The HTTP harness exercises explicit and automatic links, image links, unrelated/internal links, unchanged source hashes and raw exports, template sidebars outside `tpl_content()`, a separately cached fragment, real Include plugin content when supplied, previews including original URLs in edit fields, historical revisions, and both built-in HTML exports. It verifies four WRAP forms and notice counts, actual populated XHTML cache contents, same-cache-file reuse through block/unblock/reblock, changed escaped notice text/style, disabled notice/filter flags, extension disabling and physical removal.
 
@@ -25,7 +25,7 @@ Use a **fresh disposable checkout** for each matrix cell. The harness writes loc
 
 For WRAP and Include, clone the linked upstream repositories, check out the exact commits above, and pass `--wrap /tmp/wrap --include /tmp/include` to the integration command. All hyperlink targets are synthetic domains; the harness makes HTTP requests only to localhost.
 
-`.github/workflows/test.yml` runs syntax checks, unit tests and HTTP tests on PHP 8.4 and 8.5 with ext-dom and ext-intl, with and without WRAP. CI results are authoritative only after the workflow runs; see the pull request checks. Unicode IDN conversion cannot be claimed as locally executed without ext-intl. Other DokuWiki/PHP versions have not been tested.
+`.github/workflows/test.yml` runs syntax checks, unit tests and HTTP tests on PHP 8.4 and 8.5 with ext-dom and ext-intl, with and without WRAP. The initial [four-cell CI run](https://github.com/lenehey/dw-plugin-disable_links_by_target_domain/actions/runs/49355307631) passed on both PHP versions, including Unicode IDN conversion through ext-intl. See the pull request checks for the latest run. Unicode IDN conversion was verified in CI; locally the no-intl fallback was verified. Other DokuWiki/PHP versions have not been tested.
 
 ## Upstream investigation
 

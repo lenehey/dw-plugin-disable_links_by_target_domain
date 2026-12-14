@@ -59,7 +59,7 @@ if args.wrap:
 <wrap hi>{{links-disabled}}</wrap>
 """
 if args.include: page+='\n{{page>fragment}}\n'
-for name,text in {'start':page,'sidebar':'[[https://example.com/sidebar|Sidebar link]]\n{{links-disabled}}',
+for name,text in {'plain':'[[https://example.com/no-notice|No notice page link]]','start':page,'sidebar':'[[https://example.com/sidebar|Sidebar link]]\n{{links-disabled}}',
                   'fragment':'[[https://example.com/included|Included fragment]]\n{{links-disabled}}'}.items():
     (dw/'data/pages'/f'{name}.txt').write_text(text,encoding='utf-8')
 source_digest=hashlib.sha256((dw/'data/pages/start.txt').read_bytes()).hexdigest()
@@ -116,6 +116,9 @@ try:
     check(tree.notices == ((7 if args.wrap else 3)+(1 if args.include else 0)),'notice count')
     if args.wrap: check(tree.wrap_notices==4,'four WRAP notices nested')
     if args.include: check(first.count('Included fragment')>=2,'real Include plugin rendered fragment')
+    no_notice=request('id=plain')
+    blocked_output(no_notice,'page without placeholder')
+    check('No notice page link' in no_notice,'page without placeholder rendered')
     # Verify the actual XHTML cache is populated and never stores policy-dependent HTML.
     caches=list((dw/'data/cache').rglob('*.xhtml'))
     check(bool(caches),'XHTML caches populated')
