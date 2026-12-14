@@ -1,0 +1,39 @@
+name: Test
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: ['8.4', '8.5']
+        wrap: [false, true]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: dom, intl
+          coverage: none
+      - name: Syntax checks
+        run: find . -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Unit tests
+        run: php _test/unit.php
+      - name: Checkout tested DokuWiki release
+        run: git clone --depth 1 --branch release-2026-07-14d https://github.com/dokuwiki/dokuwiki.git /tmp/dokuwiki
+      - name: Checkout Include
+        run: |
+          git clone https://github.com/dokufreaks/plugin-include.git /tmp/include
+          git -C /tmp/include checkout 0d9939dd70aa193f1c08b39218202d3c5104984e
+      - name: Checkout WRAP
+        if: matrix.wrap
+        run: |
+          git clone https://github.com/selfthinker/dokuwiki_plugin_wrap.git /tmp/wrap
+          git -C /tmp/wrap checkout 0fe74b4d407fca551e2bc1aefb19a5279d5cdd0d
+      - name: HTTP integration tests (without WRAP)
+        if: ${{ !matrix.wrap }}
+        run: python3 _test/integration.py /tmp/dokuwiki
+      - name: HTTP integration tests (with WRAP)
+        if: matrix.wrap
+        run: python3 _test/integration.py /tmp/dokuwiki --wrap /tmp/wrap --include /tmp/include

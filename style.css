@@ -1,0 +1,5 @@
+/* Keep notice layout, background, borders and icons under the author's control. */
+.dlbtd-link.dlbtd-strike { text-decoration: line-through; }
+.dlbtd-link.dlbtd-muted { color: #707070; }
+.dlbtd-notice.dlbtd-red { color: #c00; }
+.dlbtd-notice.dlbtd-bold { font-weight: bold; }

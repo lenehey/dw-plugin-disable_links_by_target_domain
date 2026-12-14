@@ -1,0 +1,8 @@
+base   disable_links_by_target_domain
+author Leonard Heyman
+email  lenehey@gmail.com
+date   2026-12-14
+name   Disable Links by Target Domain
+desc   Disable outbound links to configured domains without changing wiki source.
+url    https://github.com/lenehey/dw-plugin-disable_links_by_target_domain
+phpmin 8.4
